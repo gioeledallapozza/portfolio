@@ -1,0 +1,82 @@
+// src/configure/product3d.ts
+import type { DetailedHTMLProps } from 'react'
+
+// The only code that talks to the <product-3d> web component (A-09): URL, initial levers, import, types.
+// The engine's API is not final yet, so a change to it should touch this file and its callers only.
+
+export const PRODUCT_3D_URL = 'https://portfolio-cdn.dallapozza.dev/v0.1.0/assets/product-3d.js'
+
+export const MODEL = 'ring_solitaire'
+
+// The ring as it first appears; Gioele's Blender export for the particles (F-11) is this exact setup,
+// at 2 ct so the carat shape key is at its maximum.
+export const INITIAL_LEVERS: Record<string, string> = {
+  metal: 'gold-18k-yellow',
+  gem: 'diamond',
+  setting: 'setting-classic-round',
+  stone: 'stone-round',
+  carat: '2',
+}
+
+type Vec3 = [number, number, number]
+
+// Metres and vertical fov in degrees; the target is always the origin.
+export interface Product3DCamera {
+  position: Vec3
+  target: Vec3
+  fov: number
+}
+
+export interface ReadyDetail {
+  camera: Product3DCamera
+}
+
+export interface TierDetail {
+  tier: 'canvas' | 'poster'
+  reason: string
+  [key: string]: unknown
+}
+
+export interface ErrorDetail {
+  product: string
+  element: string
+  message: string
+}
+
+export interface Product3DElement extends HTMLElement {
+  model: string
+  levers: Record<string, string>
+  texts: Record<string, string>
+  visible: boolean
+  readonly status: 'loading' | 'ready' | 'poster' | 'error'
+  readonly camera: Product3DCamera | null
+}
+
+// React 19 maps lowercase `on*` props of a custom element to listeners for the event of the same name.
+declare module 'react' {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      'product-3d': DetailedHTMLProps<HTMLAttributes<Product3DElement>, Product3DElement> & {
+        model?: string
+        levers?: Record<string, string>
+        texts?: Record<string, string>
+        visible?: boolean
+        onready?: (event: CustomEvent<ReadyDetail>) => void
+        ontier?: (event: CustomEvent<TierDetail>) => void
+        onerror?: (event: CustomEvent<ErrorDetail>) => void
+      }
+    }
+  }
+}
+
+let loading: Promise<void> | undefined
+
+// Imports the module once. It must resolve before the tag renders: React 19 passes levers and texts
+// as properties only to an element that is already defined, otherwise as attributes.
+export function loadProduct3d() {
+  loading ??= import(/* @vite-ignore */ PRODUCT_3D_URL).then(() =>
+    customElements.whenDefined('product-3d').then(() => undefined),
+  )
+  return loading
+}

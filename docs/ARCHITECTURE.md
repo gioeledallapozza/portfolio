@@ -1,6 +1,6 @@
 # Architettura
 
-Made by: Gioele Dalla Pozza · 2026-11-04: prima stesura · 2026-11-06: accorciato (S-06b) · 2026-11-06: A-10 e loader (S-14) · 2026-11-06: Work guidato dallo scroll (S-15, S-16)
+Made by: Gioele Dalla Pozza · 2026-11-04: prima stesura · 2026-11-06: accorciato (S-06b) · 2026-11-06: A-10 e loader (S-14) · 2026-11-06: Work guidato dallo scroll (S-15, S-16) · 2026-11-27: configuratore come web component (A-01, A-09)
 
 Il **come**, solo ciò che il codice da solo non spiega: valori, durate, formule e nomi vivono nel codice. Il **cosa** è in `SPEC.md`.
 
@@ -17,8 +17,9 @@ Versioni esatte, senza `^`, uguali a quelle risolte nel lockfile del configurato
 - `src/sections.ts`: l'elenco ordinato delle sezioni, da cui nascono nav, pagina, sezione attiva e scene del canvas; aggiungere Configure = un componente in `sections/`, una scena in `three/scenes/`, una riga qui.
 - `src/content/projects.ts`: unica fonte dei progetti (testi, link, stack); un'immagine 16:9 per progetto in `public/projects/`.
 - `src/styles/tokens.css`: unica fonte di colori e font, letta anche dal canvas; ogni altro CSS è importato dal suo componente.
-- `src/loader/`: `phases.ts` raccoglie le fasi pesate, `loader.ts` è la schermata; una cosa nuova da attendere (il configuratore in v2) è un `addPhase` dove si carica, senza toccare il loader. `src/motion/`: funzioni di movimento pure, condivise da HTML e canvas (A-10).
+- `src/loader/`: `phases.ts` raccoglie le fasi pesate, `loader.ts` è la schermata; una cosa nuova da attendere è un `addPhase` dove si carica, senza toccare il loader. `src/motion/`: funzioni di movimento pure, condivise da HTML e canvas (A-10).
 - `src/three/`: `tsl/` blocchi TSL puri (forma, rumore, colore), da riusare per le particelle in v2; `materials/` factory che li compongono e restituiscono materiale e uniform tipizzati; `textures/` texture disegnate su canvas 2D; `scenes/<sezione>/` cosa c'è in scena e il collegamento con l'HTML, col movimento in un hook a parte (`useCarousel`), così si legge senza la scena; `inspector/` solo in sviluppo (`?inspector`, import dinamico fuori dalla build), unica eccezione a N-10.
+- `src/configure/`: l'unico codice che parla con `<product-3d>` (URL, leve iniziali, import, tipi del tag), così un cambio dell'API dell'engine tocca solo qui. Il modulo si importa prima di rendere il tag: con React 19 `levers` e `texts` arrivano come proprietà solo se l'elemento è già definito, altrimenti diventano attributi. `?configure-test` apre una pagina di prova, solo in sviluppo come `?inspector`.
 
 ## 3. Render
 
@@ -48,7 +49,7 @@ Versioni esatte, senza `^`, uguali a quelle risolte nel lockfile del configurato
 
 ## 5. Decisioni
 
-- **A-01** Un solo canvas fisso dietro la pagina, senza eccezioni: anche il configuratore di F-11 entra lì, in `three/scenes/configure/`.
+- **A-01** Un solo canvas fisso dietro la pagina per il portfolio. Unica eccezione il configuratore: è un cliente come gli altri, col suo canvas, sopra la pagina e mai dentro quello R3F.
 - **A-02** Tutto il testo in HTML; nel canvas solo copie decorative di testo già presente nell'HTML (accessibilità, SEO, LCP).
 - **A-03** Contenuti in un file TS, niente CMS.
 - **A-04** Vetro simulato in TSL (F-24), senza trasmissione reale.
@@ -56,7 +57,7 @@ Versioni esatte, senza `^`, uguali a quelle risolte nel lockfile del configurato
 - **A-06** Deploy con l'integrazione Git di Vercel (push e PR → anteprima, `main` → produzione); GitHub Actions solo per controlli e versioni.
 - **A-07** Versioni con semantic-release, solo tag e GitHub Release: `package.json` resta `0.0.0` e il bot non committa su `main`.
 - **A-08** Scroll fluido in CSS, senza librerie.
-- **A-09** Prima di entrare nel portfolio il motore del configuratore diventa un pacchetto npm, nel suo repo, importato in modo dinamico solo vicino a Configure: niente embed, niente dissolvenza tra due canvas, niente file generati nel repo.
+- **A-09** Il configuratore è il web component `<product-3d>`, caricato dalla CDN con import dinamico, l'URL in una sola costante: niente pacchetto npm, niente file dell'engine nel repo. Si carica all'avvio, senza che il loader lo aspetti: il sito è piccolo e Configure è subito sotto Home. Porta il suo three.js, quindi due copie nella pagina sono previste.
 - **A-10** Il movimento del sito è fatto di tre effetti, ognuno sempre per le stesse cose, così ogni effetto dice che tipo di cosa sta succedendo: scrittura a macchina per i testi HTML, glitch di caratteri per i testi "di sistema" (loader, titoli sulle card), fette di vetro per i passaggi di scena (uscita del loader, apertura e ingresso delle card).
 
 ## 6. Debito

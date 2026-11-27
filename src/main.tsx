@@ -1,5 +1,5 @@
 // src/main.tsx
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/chakra-petch/latin-600.css'
 import '@fontsource/geist-mono/latin-400.css'
@@ -18,8 +18,19 @@ void Promise.allSettled([
   document.fonts.load(`1em ${root.getPropertyValue('--font-body')}`),
 ]).then(() => fonts.report(1))
 
+// Development only: `?configure-test` opens the configurator test over the page (S-10a).
+const ConfigureTest =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).has('configure-test')
+    ? lazy(() => import('./configure/ConfigureTest'))
+    : null
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    {ConfigureTest && (
+      <Suspense fallback={null}>
+        <ConfigureTest />
+      </Suspense>
+    )}
   </StrictMode>,
 )
