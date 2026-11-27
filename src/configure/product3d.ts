@@ -37,7 +37,9 @@ export interface TierDetail {
   [key: string]: unknown
 }
 
-export interface ErrorDetail {
+// Detail of both `invalid` (a lever refused: the 3D stays, with the last valid value) and `error`
+// (no 3D at all).
+export interface IssueDetail {
   product: string
   element: string
   message: string
@@ -64,7 +66,8 @@ declare module 'react' {
         visible?: boolean
         onready?: (event: CustomEvent<ReadyDetail>) => void
         ontier?: (event: CustomEvent<TierDetail>) => void
-        onerror?: (event: CustomEvent<ErrorDetail>) => void
+        oninvalid?: (event: CustomEvent<IssueDetail>) => void
+        onerror?: (event: CustomEvent<IssueDetail>) => void
       }
     }
   }

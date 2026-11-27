@@ -4,14 +4,14 @@ import {
   INITIAL_LEVERS,
   loadProduct3d,
   MODEL,
-  type ErrorDetail,
+  type IssueDetail,
   type Product3DElement,
   type ReadyDetail,
   type TierDetail,
 } from './product3d'
 
-// Development only (`?configure-test`, S-10a): <product-3d> over the page, with lever buttons, events,
-// status and timings on screen, to read them from a phone too.
+// Development only (`?configure-test`, S-10a, S-10b): <product-3d> over the page, with lever buttons,
+// events, status and timings on screen, and a switch for the particles drawn over the real ring.
 
 const CAMERA_DELAY = 1500 // ms after a change, to log the camera once the engine has applied it
 
@@ -47,8 +47,9 @@ const CHANGES: Change[] = [
     label: setting,
     levers: { setting, stone: setting.endsWith('pear') ? 'stone-pear' : 'stone-round' },
   })),
-  // The last two are off the list on purpose: the engine should fire `error`.
-  ...lever('carat', ['0.5', '1', '1.5', '2', '0.75', 'abc']),
+  // Carat is any number from 0.5 to 2: the last two are refused on purpose, the engine should fire
+  // `invalid` and keep the previous carat.
+  ...lever('carat', ['0.5', '0.75', '1', '1.5', '2', 'abc', '3']),
   ...ENGRAVINGS.map((texts) => ({
     label: `${texts['engraving-font']} "${texts.engraving.slice(0, 16)}"`,
     texts,
@@ -62,6 +63,7 @@ export default function ConfigureTest() {
   const [mount, setMount] = useState(0)
   const [startHidden, setStartHidden] = useState(false)
   const [visible, setVisible] = useState(true)
+  const [points, setPoints] = useState(false)
   const [levers, setLevers] = useState(INITIAL_LEVERS)
   const [texts, setTexts] = useState<Record<string, string>>(ENGRAVINGS[0])
   const [log, setLog] = useState<string[]>([])
@@ -140,12 +142,16 @@ export default function ConfigureTest() {
         <button onClick={show} disabled={visible}>
           visible = true
         </button>
+        <button onClick={() => setPoints(!points)}>points {points ? 'on' : 'off'}</button>
         {CHANGES.map((change) => (
           <button key={change.label} onClick={() => apply(change)}>
             {change.label}
           </button>
         ))}
       </div>
+      {/* RingPoints is always drawn in the stage, which sits behind this opaque page: the switch only
+          lifts the stage over it, letting clicks and drags through. */}
+      {points && <style>{'.stage { z-index: 11; pointer-events: none; }'}</style>}
       <p style={styles.status}>
         mount {mount} {startHidden && '(hidden)'} · {status}
       </p>
@@ -164,7 +170,10 @@ export default function ConfigureTest() {
           ontier={(e: CustomEvent<TierDetail>) =>
             write(`tier in ${ms(created.current)} · ${JSON.stringify(e.detail)}`)
           }
-          onerror={(e: CustomEvent<ErrorDetail>) =>
+          oninvalid={(e: CustomEvent<IssueDetail>) =>
+            write(`invalid · ${e.detail.product} · ${e.detail.element} · ${e.detail.message}`)
+          }
+          onerror={(e: CustomEvent<IssueDetail>) =>
             write(`error · ${e.detail.product} · ${e.detail.element} · ${e.detail.message}`)
           }
         />

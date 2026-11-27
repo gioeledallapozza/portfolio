@@ -19,6 +19,12 @@ const InspectorPanel =
     ? lazy(() => import('./inspector/InspectorPanel'))
     : null
 
+// Development only: `?configure-test` draws the ring's particles over everything (S-10b).
+const RingPoints =
+  import.meta.env.DEV && query.has('configure-test')
+    ? lazy(() => import('./scenes/configure/RingPoints').then((m) => ({ default: m.RingPoints })))
+    : null
+
 const sceneCount = sections.filter((section) => section.Scene).length
 const compiled = new Set<string>()
 
@@ -96,6 +102,11 @@ export function Stage({ textures, compile }: StageProps) {
                 <Scene />
               </SectionAnchor>
             ),
+        )}
+        {RingPoints && (
+          <Suspense fallback={null}>
+            <RingPoints />
+          </Suspense>
         )}
         {InspectorPanel && (
           <Suspense fallback={null}>
