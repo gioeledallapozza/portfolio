@@ -5,6 +5,7 @@ import { DefaultLoadingManager, WebGPURenderer } from 'three/webgpu'
 import { timedOut } from '../loader/loader'
 import type { Phase } from '../loader/phases'
 import { sections } from '../sections'
+import { RingPoints } from './scenes/configure/RingPoints'
 import { CAMERA, SectionAnchor } from './SectionAnchor'
 
 // The single canvas behind the page (A-01). three falls back to WebGL2 by itself when WebGPU
@@ -19,12 +20,6 @@ const InspectorPanel =
     ? lazy(() => import('./inspector/InspectorPanel'))
     : null
 
-// Development only: `?configure-test` draws the ring's particles over everything (S-10b).
-const RingPoints =
-  import.meta.env.DEV && query.has('configure-test')
-    ? lazy(() => import('./scenes/configure/RingPoints').then((m) => ({ default: m.RingPoints })))
-    : null
-
 const sceneCount = sections.filter((section) => section.Scene).length
 const compiled = new Set<string>()
 
@@ -32,10 +27,11 @@ const compiled = new Set<string>()
 interface StageProps {
   textures: Phase
   compile: Phase
+  particles: Phase
 }
 
-// Fixed canvas that mounts the scene of every section that has one.
-export function Stage({ textures, compile }: StageProps) {
+// Fixed canvas that mounts the scene of every section that has one, and the ring's particles.
+export function Stage({ textures, compile, particles }: StageProps) {
   const [off, setOff] = useState(false)
 
   // Past the loader's time limit the grid stays for the whole visit: no swap under the user's eyes (F-23).
@@ -85,6 +81,7 @@ export function Stage({ textures, compile }: StageProps) {
             // Nothing more to wait for: the loader leaves on the fonts alone (N-03).
             textures.skip()
             compile.skip()
+            particles.skip()
             setOff(true)
             throw error
           }
@@ -103,11 +100,10 @@ export function Stage({ textures, compile }: StageProps) {
               </SectionAnchor>
             ),
         )}
-        {RingPoints && (
-          <Suspense fallback={null}>
-            <RingPoints />
-          </Suspense>
-        )}
+        {/* Not a section's scene: it has its own camera and travels between Home and Configure. */}
+        <Suspense fallback={null}>
+          <RingPoints phase={particles} />
+        </Suspense>
         {InspectorPanel && (
           <Suspense fallback={null}>
             <InspectorPanel />

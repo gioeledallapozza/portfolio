@@ -1,6 +1,6 @@
 # Passi
 
-Made by: Gioele Dalla Pozza · 2026-11-04: prima stesura · 2026-11-06: accorciato (S-06b) · 2026-11-06: S-14…S-16 fatti · 2026-11-27: S-09b fatto, S-10 diviso in S-10a e S-10b · 2026-11-27: S-10b diviso in S-10b…S-10h, S-10b fatto · 2026-11-28: S-10a segnato, S-10c fatto
+Made by: Gioele Dalla Pozza · 2026-11-04: prima stesura · 2026-11-06: accorciato (S-06b) · 2026-11-06: S-14…S-16 fatti · 2026-11-27: S-09b fatto, S-10 diviso in S-10a e S-10b · 2026-11-27: S-10b diviso in S-10b…S-10h, S-10b fatto · 2026-11-28: S-10a segnato, S-10c fatto · 2026-11-28: S-10d fatto
 
 L'**ordine** del lavoro. Il **cosa** è in `SPEC.md`, il **come** in `ARCHITECTURE.md`; la storia dei passi fatti è in git.
 
@@ -35,7 +35,7 @@ Poi prova su iPhone e Safari, e PR `dev` → `main` per la v0.4.0.
 | S-10a ✓ | Prova minima del configuratore, solo in sviluppo                   | F-11, A-09       |
 | S-10b ✓ | Particelle allineate sopra l'anello vero, nella pagina di prova    | F-11             |
 | S-10c ✓ | Effetto delle particelle                                           | F-10, F-11       |
-| S-10d   | Layout di Home e Configure                                         | F-01, F-10, F-12 |
+| S-10d ✓ | Layout di Home e Configure                                         | F-01, F-10, F-12 |
 | S-10e   | Viaggio delle particelle con lo scroll                             | F-11             |
 | S-10f   | Rivelazione reversibile e ripieghi                                 | F-11             |
 | S-10g   | Testi e comandi di Configure                                       | F-12             |

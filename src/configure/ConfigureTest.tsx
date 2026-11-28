@@ -136,7 +136,7 @@ export default function ConfigureTest() {
   }
 
   return (
-    <div style={styles.page}>
+    <div id="configure-test" style={styles.page}>
       <div style={styles.controls}>
         <button onClick={() => remount(false)}>remount</button>
         <button onClick={() => remount(true)}>remount hidden</button>

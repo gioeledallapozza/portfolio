@@ -1,15 +1,45 @@
 /* src/styles/home.css */
-/* Home (F-04): big name bottom-left; the typing comes from typed.css, the rise from base.css. */
+/* Home (F-04, F-10): name bottom-left and the particles' box on the right; on tall screens the box on
+   top (refined in S-10h). The typing comes from typed.css, the rise from base.css. */
 #home {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem;
   padding-bottom: 4rem;
+}
+
+/* An explicit size: RingPoints fits the ring to it. */
+.home-ring {
+  width: min(42vw, 100svh - 10rem);
+  aspect-ratio: 1;
+  align-self: center;
+}
+
+@media (orientation: portrait) {
+  #home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 1rem;
+    padding-bottom: 2rem;
+  }
+
+  .home-ring {
+    order: -1;
+    width: min(100%, 40svh);
+    align-self: start;
+    justify-self: center;
+  }
+}
+
+/* The name scales with its column, so the longer line always fits beside the box. */
+.home-text {
+  container-type: inline-size;
 }
 
 .home-name {
   margin: 0;
-  font-size: clamp(3rem, 12vw, 10rem);
+  font-size: clamp(2.5rem, 14cqi, 9rem);
   line-height: 0.95;
   text-transform: uppercase;
 }

@@ -11,7 +11,12 @@ import { Nav } from './sections/Nav'
 const hasScenes = sections.some((section) => section.Scene)
 
 // What the loader waits for from the 3D (F-05); the weights are shares of its bar.
-const stagePhases = { chunk: addPhase(4), textures: addPhase(4), compile: addPhase(2) }
+const stagePhases = {
+  chunk: addPhase(4),
+  textures: addPhase(4),
+  compile: addPhase(2),
+  particles: addPhase(1),
+}
 if (!hasScenes) Object.values(stagePhases).forEach((phase) => phase.skip())
 
 const Stage = lazy(() =>
@@ -59,7 +64,11 @@ export function App() {
       </main>
       {hasScenes && (
         <Suspense fallback={null}>
-          <Stage textures={stagePhases.textures} compile={stagePhases.compile} />
+          <Stage
+            textures={stagePhases.textures}
+            compile={stagePhases.compile}
+            particles={stagePhases.particles}
+          />
         </Suspense>
       )}
     </>

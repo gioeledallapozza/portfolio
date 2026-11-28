@@ -8,6 +8,10 @@ export const PRODUCT_3D_URL = 'https://portfolio-cdn.dallapozza.dev/v0.1.0/asset
 
 export const MODEL = 'ring_solitaire'
 
+// The engine's vertical fov for this model (`fovDeg` in its look.json), in degrees: the particles'
+// own camera in Home uses it too, before any element exists. Checked against `ready` in development.
+export const FOV = 28
+
 // The ring as it first appears; Gioele's Blender export for the particles (F-11) is this exact setup,
 // at 2 ct so the carat shape key is at its maximum.
 export const INITIAL_LEVERS: Record<string, string> = {
@@ -82,4 +86,12 @@ export function loadProduct3d() {
     customElements.whenDefined('product-3d').then(() => undefined),
   )
   return loading
+}
+
+// The test page's element: its camera and rect, to lay the particles over the real ring (S-10b);
+// null until `ready`, then always the camera of `ready` (see the debt in ARCHITECTURE).
+export function engineView() {
+  const el = document.querySelector<Product3DElement>('#configure-test product-3d')
+  if (!el?.camera) return null
+  return { camera: el.camera, rect: el.getBoundingClientRect() }
 }
