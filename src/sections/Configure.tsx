@@ -19,7 +19,7 @@ export function Configure() {
       </h2>
       <div className="configure-body">
         <div className="configure-text" />
-        <div className="configure-stage">
+        <div className="configure-stage" data-particles="configure">
           <Product3D />
         </div>
         <div className="configure-controls" />

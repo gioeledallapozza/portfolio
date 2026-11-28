@@ -39,7 +39,7 @@ export function Home() {
           </a>
         </div>
       </div>
-      <div className="home-ring" data-particles aria-hidden="true" />
+      <div className="home-ring" data-particles="home" aria-hidden="true" />
     </>
   )
 }

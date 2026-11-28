@@ -65,6 +65,7 @@ export const frameInput = {
   cursor: uniform(0), // 1 while a mouse is over the page or a finger is down
   rayOrigin: uniform(new Vector3()), // the cursor as a ray of the particles' camera
   rayDirection: uniform(new Vector3()),
+  fade: uniform(1), // 1 = fully drawn; under reduced motion the travel dissolves through 0 instead
 }
 
 // The random streams of each point (see noise.ts): its start, place in the cloud, drift and breath.
@@ -146,6 +147,7 @@ export function createParticles(ring: Float32Array, bounds: Sphere) {
   material.opacityNode = mix(round, 1, shape)
     .mul(mix(1, near.mul(0.7).add(0.3), depth))
     .mul(opacity)
+    .mul(frameInput.fade)
 
   return { material, update }
 }

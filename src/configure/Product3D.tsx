@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { shown } from '../loader/loader'
 import {
   FOV,
+  FRONT,
   INITIAL_LEVERS,
   loadProduct3d,
   MODEL,
@@ -78,7 +79,12 @@ export function Product3D() {
       visible={false}
       onready={(event: CustomEvent<ReadyDetail>) => {
         log(`ready while hidden, ${stop.current?.()}`)
-        if (event.detail.camera.fov !== FOV) log(`fov ${event.detail.camera.fov}, not ${FOV}`)
+        const { position, target, fov } = event.detail.camera
+        if (fov !== FOV) log(`fov ${fov}, not ${FOV}`)
+        const away = position.map((value, i) => value - target[i])
+        const off = away.map((value, i) => value / Math.hypot(...away) - FRONT[i])
+        if (Math.hypot(...target, ...off) > 1e-6)
+          log(`camera ${JSON.stringify(event.detail.camera)}, not on FRONT from the origin`)
       }}
       ontier={(event: CustomEvent<TierDetail>) =>
         log(`tier ${event.detail.tier}: ${event.detail.reason}`)

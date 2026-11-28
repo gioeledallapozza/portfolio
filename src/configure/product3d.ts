@@ -12,6 +12,10 @@ export const MODEL = 'ring_solitaire'
 // own camera in Home uses it too, before any element exists. Checked against `ready` in development.
 export const FOV = 28
 
+// Where the engine's camera looks from at `ready`, as a direction from its target, the origin:
+// face-on and level. The particles travel towards it before `ready` (S-10e); checked in development.
+export const FRONT: Vec3 = [0, 0, 1]
+
 // The ring as it first appears; Gioele's Blender export for the particles (F-11) is this exact setup,
 // at 2 ct so the carat shape key is at its maximum.
 export const INITIAL_LEVERS: Record<string, string> = {
@@ -88,10 +92,10 @@ export function loadProduct3d() {
   return loading
 }
 
-// The test page's element: its camera and rect, to lay the particles over the real ring (S-10b);
+// The element inside `root` (#configure, or #configure-test for the test page): its camera and rect;
 // null until `ready`, then always the camera of `ready` (see the debt in ARCHITECTURE).
-export function engineView() {
-  const el = document.querySelector<Product3DElement>('#configure-test product-3d')
+export function engineView(root: string) {
+  const el = document.querySelector<Product3DElement>(`${root} product-3d`)
   if (!el?.camera) return null
   return { camera: el.camera, rect: el.getBoundingClientRect() }
 }

@@ -15,13 +15,13 @@ import {
   type Mesh,
   type WebGPURenderer,
 } from 'three/webgpu'
-import { engineView, FOV } from '../../../configure/product3d'
-import { shown } from '../../../loader/loader'
+import { engineView } from '../../../configure/product3d'
 import type { Phase } from '../../../loader/phases'
-import { createParticles, frameInput } from '../../materials/particles/particlesMaterial'
+import { assembly, createParticles, frameInput } from '../../materials/particles/particlesMaterial'
+import { reducedMotion, travel } from './travel'
 
 // The ring as particles (F-10, F-11): points on Gioele's export, moved by a compute pass and drawn
-// over everything else, in Home's box (data-particles) with a pose of their own.
+// over everything else, in the box and pose that travel.ts gives them.
 
 // One mesh, in metres, with the origin and orientation of the engine's model and the initial levers.
 const MODEL_URL = '/models/ring-reveal-classic-round-2ct.glb'
@@ -32,23 +32,9 @@ const MAX_STEP = 1 / 30 // seconds
 // Share of the loader's phase for the download; compiling the points is the rest.
 const DOWNLOAD = 0.8
 
-// Home's pose (F-10): the camera looks down on the ring and turns around it, so the ring seems to
-// turn on a turntable. Angles in degrees, times in seconds.
-const HOME_POSE = {
-  tilt: 20, // how far above the ring's plane the camera looks from
-  start: 45, // around the vertical, from face-on: a three-quarter view, kept under reduced motion
-  smooth: true, // true = a steady turn, false = hard steps of `step`, still for `hold` in between
-  lap: 24, // smooth: one full turn
-  step: 90, // steps: each turn, from one three-quarter view to the next
-  turn: 0.6, // steps: length of each turn
-  hold: 3, // steps: stillness between two turns
-  margin: 1.1, // the ring's bounding sphere, this much larger, just fits the box: room for breath and cursor
-}
-
 // Development only: `?configure-test` lays the points over the real ring, with the engine's camera.
 const testPage =
   import.meta.env.DEV && new URLSearchParams(window.location.search).has('configure-test')
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 // Its own manager: Stage reads the default one's count as the share of Work's textures.
 const manager = new LoadingManager()
@@ -57,23 +43,6 @@ const camera = new PerspectiveCamera()
 const target = new Vector3()
 // The last pointer, in viewport CSS pixels; `on` while a mouse is over the page or a finger is down.
 const pointer = { x: 0, y: 0, on: false }
-// The turn starts as the loader leaves, so the first sight is always the three-quarter view.
-let turningSince: number | undefined
-void shown.then(() => (turningSince = performance.now()))
-
-// Degrees around the vertical: a steady turn, or still for `hold` then a cubic in-out turn of `step`.
-function turntable() {
-  const { start, smooth, lap, step, turn, hold } = HOME_POSE
-  if (reducedMotion.matches || turningSince === undefined) return start
-  const time = (performance.now() - turningSince) / 1000
-  if (smooth) return start + (360 * time) / lap
-  const cycle = hold + turn
-  const turns = Math.floor(time / cycle)
-  const t = MathUtils.clamp((time - turns * cycle - hold) / turn, 0, 1)
-  const eased = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
-  return start + step * (turns + eased)
-}
-
 // The ring's particles, reporting their download and compile as one of the loader's phases (F-05).
 export function RingPoints({ phase }: { phase: Phase }) {
   const gl = useThree((state) => state.gl)
@@ -169,34 +138,30 @@ export function RingPoints({ phase }: { phase: Phase }) {
   useFrame(({ gl, scene: pageScene, camera: pageCamera, size, clock }, delta) => {
     gl.render(pageScene, pageCamera)
 
-    const engine = testPage ? engineView() : null
-    const rect = testPage
-      ? engine?.rect
-      : document.querySelector('[data-particles]')?.getBoundingClientRect()
-    // Off screen the canvas draws no more than it did without the points: no compute, no pass.
-    if (!rect || rect.width === 0 || rect.bottom <= 0 || rect.top >= size.height) return
-
-    if (engine) {
+    let rect
+    if (testPage) {
       // The engine shows its model untransformed (pose `hero`) and the export shares its metres and
       // origin, so copying its camera's eye, aim and vertical fov puts each point where the ring is.
+      const engine = engineView('#configure-test')
+      if (!engine) return
+      rect = engine.rect
       camera.position.fromArray(engine.camera.position)
       target.fromArray(engine.camera.target)
       camera.fov = engine.camera.fov
     } else {
-      // The engine's lens, from just far enough for the bounding sphere to touch the box's narrower
-      // side. Turning the camera rather than the points keeps them and the cursor's ray in one space.
-      camera.fov = FOV
-      const half = MathUtils.degToRad(FOV) / 2
-      const narrower = Math.min(half, Math.atan((Math.tan(half) * rect.width) / rect.height))
-      target.copy(bounds.center)
-      camera.position
-        .setFromSphericalCoords(
-          (bounds.radius * HOME_POSE.margin) / Math.sin(narrower),
-          MathUtils.degToRad(90 - HOME_POSE.tilt),
-          MathUtils.degToRad(turntable()),
-        )
-        .add(target)
+      // Turning the camera rather than the points keeps them and the cursor's ray in one space.
+      const view = travel(bounds, delta)
+      if (!view) return
+      rect = view.box
+      target.copy(view.pose.target)
+      camera.position.setFromSpherical(view.pose.orbit).add(target)
+      camera.fov = view.pose.fov
+      assembly.value = view.assembly
+      frameInput.fade.value = view.fade
     }
+    // Off screen the canvas draws no more than it did without the points: no compute, no pass.
+    if (rect.width === 0 || rect.top + rect.height <= 0 || rect.top >= size.height) return
+
     camera.lookAt(target) // the up vector is +Y, as the engine's
     // Depth range only: where a point falls on screen does not depend on near and far.
     const distance = camera.position.distanceTo(target)
