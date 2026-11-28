@@ -6,10 +6,11 @@ import type { ParametersGroup } from 'three/addons/inspector/tabs/Parameters.js'
 import type { Color, UniformNode, WebGPURenderer } from 'three/webgpu'
 import { glassTuning, titleTuning } from '../materials/glass/glassMaterial'
 import { openTuning } from '../materials/glass/glassOpen'
+import { particleTuning } from '../materials/particles/particlesMaterial'
 import { redrawTitles, titleStyle } from '../textures/titleTexture'
 import { openColorPicker } from './colorPicker'
 
-// Development only (?inspector): the three.js Inspector with the glass tuning in folders.
+// Development only (?inspector): the three.js Inspector with the glass and particle tuning in folders.
 // Reached through a DEV-guarded lazy import in Stage, so no production bundle has it.
 
 // Attaches the Inspector to the renderer and builds its groups; edits last until a reload.
@@ -40,7 +41,7 @@ function setInspector(renderer: WebGPURenderer, inspector: WebGPURenderer['inspe
   renderer.inspector = inspector
 }
 
-// glass › color, shape, edge, band, scan, grain · open · title: one row per uniform.
+// glass › color, shape, edge, band, scan, grain · open · title · particles: one row per uniform.
 function addGroups(inspector: Inspector) {
   const glass = inspector.createParameters('glass')
   const { color, shape, edge, band, scan, grain } = glassTuning
@@ -95,6 +96,33 @@ function addGroups(inspector: Inspector) {
   title.add(titleStyle, 'upper').onChange(redrawTitles)
   title.add(titleStyle, 'spacing', 0, 0.3, 0.01).onChange(redrawTitles)
   title.add(titleStyle, 'size', 0.05, 0.3, 0.005).onChange(redrawTitles)
+
+  const particles = inspector.createParameters('particles')
+  const { path, breath, cursor, look } = particleTuning
+
+  const pathFolder = particles.addFolder('path')
+  // Below 1, or the points would all set off at once at the very end.
+  slider(pathFolder, 'spread', path.spread, 0, 0.9)
+  slider(pathFolder, 'vortex', path.vortex, 0, 8)
+  slider(pathFolder, 'cloud', path.cloud, 1, 5)
+  slider(pathFolder, 'drift', path.drift, 0, 1)
+  slider(pathFolder, 'speed', path.speed, 0, 2)
+
+  const breathFolder = particles.addFolder('breath')
+  slider(breathFolder, 'amount', breath.amount, 0, 6, 0.1)
+  slider(breathFolder, 'speed', breath.speed, 0, 3)
+
+  const cursorFolder = particles.addFolder('cursor')
+  slider(cursorFolder, 'radius', cursor.radius, 0, 300, 1)
+  slider(cursorFolder, 'open', cursor.open, 0, 1)
+  slider(cursorFolder, 'stiffness', cursor.stiffness, 10, 400, 1)
+  slider(cursorFolder, 'damping', cursor.damping, 0, 40, 0.1)
+
+  const lookFolder = particles.addFolder('look')
+  slider(lookFolder, 'size', look.size, 1, 8, 0.1)
+  slider(lookFolder, 'shape', look.shape, 0, 1, 1)
+  slider(lookFolder, 'depth', look.depth, 0, 1)
+  slider(lookFolder, 'opacity', look.opacity, 0, 1)
 }
 
 // A slider bound to a uniform's value.

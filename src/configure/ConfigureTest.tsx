@@ -1,5 +1,6 @@
 // src/configure/ConfigureTest.tsx
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { assembly, breathing } from '../three/materials/particles/particlesMaterial'
 import {
   INITIAL_LEVERS,
   loadProduct3d,
@@ -10,8 +11,8 @@ import {
   type TierDetail,
 } from './product3d'
 
-// Development only (`?configure-test`, S-10a, S-10b): <product-3d> over the page, with lever buttons,
-// events, status and timings on screen, and a switch for the particles drawn over the real ring.
+// Development only (`?configure-test`, S-10a…S-10c): <product-3d> over the page, with lever buttons,
+// events, status and timings on screen, and the particles over the real ring with their two commands.
 
 const CAMERA_DELAY = 1500 // ms after a change, to log the camera once the engine has applied it
 
@@ -143,6 +144,25 @@ export default function ConfigureTest() {
           visible = true
         </button>
         <button onClick={() => setPoints(!points)}>points {points ? 'on' : 'off'}</button>
+        <label>
+          assembly{' '}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.001}
+            defaultValue={assembly.value}
+            onChange={(e) => (assembly.value = e.target.valueAsNumber)}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            defaultChecked={breathing.value === 1}
+            onChange={(e) => (breathing.value = e.target.checked ? 1 : 0)}
+          />{' '}
+          breathing
+        </label>
         {CHANGES.map((change) => (
           <button key={change.label} onClick={() => apply(change)}>
             {change.label}
