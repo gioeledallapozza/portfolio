@@ -17,6 +17,9 @@
   /* The colour of the reveal's cut lines; here, where reveal.ts writes the lines that use it. */
   --reveal-cut: color-mix(in srgb, var(--color-accent) 60%, transparent);
   position: relative;
+  /* Zoomed in, the real ring outgrows its box: it fades out in a round window instead of being cut
+     on a box nobody sees. Clear of the ring at the start pose; lines and flash fade with it. */
+  mask-image: radial-gradient(circle closest-side, black 84%, transparent);
   width: min(100%, 60svh);
   aspect-ratio: 1;
   justify-self: center;
