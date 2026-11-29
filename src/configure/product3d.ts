@@ -92,10 +92,23 @@ export function loadProduct3d() {
   return loading
 }
 
-// The element inside `root` (#configure, or #configure-test for the test page): its camera and rect;
-// null until `ready`, then always the camera of `ready` (see the debt in ARCHITECTURE).
+// Configure's state for the page (data-configurator): the reveal waits for `ready`, and `fallback`
+// (poster, error, or the module never loaded) keeps the particles instead of the 3D.
+export type ConfiguratorState = 'loading' | 'ready' | 'fallback'
+
+// The element inside `root`: #configure, or #configure-test for the test page.
+const find = (root: string) => document.querySelector<Product3DElement>(`${root} product-3d`)
+
+// Shows or hides the element; only on a change, since each set renders the engine again.
+export function setVisible(root: string, visible: boolean) {
+  const el = find(root)
+  if (el && el.visible !== visible) el.visible = visible
+}
+
+// The element's camera and rect; null until `ready`, then always the camera of `ready` (see the
+// debt in ARCHITECTURE).
 export function engineView(root: string) {
-  const el = document.querySelector<Product3DElement>(`${root} product-3d`)
+  const el = find(root)
   if (!el?.camera) return null
   return { camera: el.camera, rect: el.getBoundingClientRect() }
 }

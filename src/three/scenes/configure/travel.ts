@@ -27,8 +27,8 @@ const TRAVEL = {
 
 export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-// Development only: `?travel` shows the travel's value in a corner.
-const meter =
+// Development only: `?travel` shows the travel's and the reveal's values in a corner.
+export const meter =
   import.meta.env.DEV && new URLSearchParams(window.location.search).has('travel')
     ? document.body.appendChild(document.createElement('output'))
     : null
@@ -95,8 +95,9 @@ function blend(from: Pose, to: Pose, k: number, out: Pose) {
 }
 
 // This frame's box (viewport CSS pixels), pose and commands; null without the two boxes. Called
-// every frame, even off screen, since the turn's clock lives here.
-export function travel(bounds: Sphere, delta: number) {
+// every frame, even off screen, since the turn's clock lives here. `pin` holds the particles at
+// the end of the travel, from 0 (the scroll's place) to 1 (Configure's box), while the real ring shows.
+export function travel(bounds: Sphere, delta: number, pin: number) {
   const from = document.querySelector('[data-particles="home"]')?.getBoundingClientRect()
   const to = document.querySelector('[data-particles="configure"]')?.getBoundingClientRect()
   if (!from || !to) return null
@@ -104,9 +105,10 @@ export function travel(bounds: Sphere, delta: number) {
 
   // 0 at the top of the page, 1 once Configure's box is all in view, so the nav's link always lands
   // on 1. clientHeight, unlike innerHeight, stays put as a phone's address bar comes and goes.
-  const end = to.bottom + window.scrollY - document.documentElement.clientHeight
+  // Whole pixels: the scroll stops on one, and a fraction left would keep t just short of 1.
+  const end = Math.floor(to.bottom + window.scrollY - document.documentElement.clientHeight)
   const t = end > 0 ? MathUtils.clamp(window.scrollY / end, 0, 1) : 1
-  const eased = MathUtils.smoothstep(t, 0, 1)
+  const eased = MathUtils.smoothstep(MathUtils.lerp(t, 1, pin), 0, 1)
 
   // The turn stops as the travel starts: the shorter way to the front then stays the same while the
   // scroll rests halfway, and back in Home the turn resumes from where it stopped.
@@ -145,6 +147,9 @@ export function travel(bounds: Sphere, delta: number) {
 
   if (meter) meter.textContent = `travel ${t.toFixed(3)} · ready ${camera ? '✓' : '…'}`
   return {
+    t,
+    // ready is in and the pose has settled on it: the reveal may start.
+    ready: settled === 1,
     box,
     pose: current,
     // Exactly 1 at both ends, with a flat start and arrival.

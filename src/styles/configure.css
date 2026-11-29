@@ -14,6 +14,9 @@
 }
 
 .configure-stage {
+  /* The colour of the reveal's cut lines; here, where reveal.ts writes the lines that use it. */
+  --reveal-cut: color-mix(in srgb, var(--color-accent) 60%, transparent);
+  position: relative;
   width: min(100%, 60svh);
   aspect-ratio: 1;
   justify-self: center;
@@ -29,9 +32,33 @@
   }
 }
 
-/* The element does not start without an explicit size. */
+/* The element does not start without an explicit size. The reveal (reveal.ts) writes the --reveal-*
+   variables every frame it moves. */
 .configure-stage product-3d {
   display: block;
   width: 100%;
   height: 100%;
+  clip-path: var(--reveal-clip, none);
+  opacity: var(--reveal-opacity, 1);
+}
+
+/* Over the element: the cut lines between open and covered rows, then the scanline flash. Here and
+   not in the canvas, which lies under the page. */
+.configure-stage::before,
+.configure-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.configure-stage::before {
+  background: var(--reveal-cuts, none);
+}
+
+.configure-stage::after {
+  opacity: calc(0.6 * var(--reveal-flash, 0));
+  background: repeating-linear-gradient(var(--color-accent) 0 1px, transparent 1px 3px);
+  mix-blend-mode: screen;
 }

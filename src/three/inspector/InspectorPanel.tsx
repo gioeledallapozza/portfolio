@@ -41,7 +41,8 @@ function setInspector(renderer: WebGPURenderer, inspector: WebGPURenderer['inspe
   renderer.inspector = inspector
 }
 
-// glass › color, shape, edge, band, scan, grain · open · title · particles: one row per uniform.
+// glass › color, shape, edge, band, scan, grain · open · title · particles › path, breath, cursor,
+// look, reveal: one row per uniform.
 function addGroups(inspector: Inspector) {
   const glass = inspector.createParameters('glass')
   const { color, shape, edge, band, scan, grain } = glassTuning
@@ -98,7 +99,7 @@ function addGroups(inspector: Inspector) {
   title.add(titleStyle, 'size', 0.05, 0.3, 0.005).onChange(redrawTitles)
 
   const particles = inspector.createParameters('particles')
-  const { path, breath, cursor, look } = particleTuning
+  const { path, breath, cursor, look, reveal } = particleTuning
 
   const pathFolder = particles.addFolder('path')
   // Below 1, or the points would all set off at once at the very end.
@@ -123,6 +124,13 @@ function addGroups(inspector: Inspector) {
   slider(lookFolder, 'shape', look.shape, 0, 1, 1)
   slider(lookFolder, 'depth', look.depth, 0, 1)
   slider(lookFolder, 'opacity', look.opacity, 0, 1)
+
+  const revealFolder = particles.addFolder('reveal')
+  slider(revealFolder, 'tighten', reveal.tighten, 0, 0.2)
+  slider(revealFolder, 'glow', reveal.glow, 0, 2)
+  slider(revealFolder, 'blast', reveal.blast, 0, 2)
+  slider(revealFolder, 'split', reveal.split, 0, 12, 0.1)
+  slider(revealFolder, 'fringe', reveal.fringe, 0, 1)
 }
 
 // A slider bound to a uniform's value.

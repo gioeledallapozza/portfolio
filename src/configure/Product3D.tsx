@@ -7,18 +7,20 @@ import {
   INITIAL_LEVERS,
   loadProduct3d,
   MODEL,
+  type ConfiguratorState,
   type IssueDetail,
   type ReadyDetail,
   type TierDetail,
 } from './product3d'
 
 // The configurator in Configure (F-12): the module loads with the page and the element is created
-// once the loader has gone, hidden, with the initial levers; the reveal (S-10f) will show it.
+// once the loader has gone, hidden, with the initial levers; the reveal (reveal.ts) shows it.
 
 // From the start, not when Configure renders, and without the loader waiting (A-09).
 const defined = loadProduct3d()
 
 const log = (line: string) => import.meta.env.DEV && console.info('[product-3d]', line)
+const issue = ({ product, element, message }: IssueDetail) => `${product} · ${element} · ${message}`
 
 // Development only: what the engine's start costs the page (the typing, the particles) from now
 // until the returned function, which describes it.
@@ -51,8 +53,8 @@ function measure() {
   }
 }
 
-// The hidden <product-3d>, filling its box.
-export function Product3D() {
+// The hidden <product-3d>, filling its box; `onState` follows its events.
+export function Product3D({ onState }: { onState: (state: ConfiguratorState) => void }) {
   const [created, setCreated] = useState(false)
   const stop = useRef<() => string>(undefined)
 
@@ -64,21 +66,27 @@ export function Product3D() {
         if (import.meta.env.DEV) stop.current = measure()
         setCreated(true)
       },
-      (error: unknown) => log(`module failed: ${String(error)}`),
+      (error: unknown) => {
+        log(`module failed: ${String(error)}`)
+        if (live) onState('fallback')
+      },
     )
     return () => {
       live = false
     }
-  }, [])
+  }, [onState])
 
   if (!created) return null
   return (
+    // Created hidden; from then on the reveal sets `visible` itself. React sets a property only
+    // when its value changes between renders, so it never undoes the reveal.
     <product-3d
       model={MODEL}
       levers={INITIAL_LEVERS}
       visible={false}
       onready={(event: CustomEvent<ReadyDetail>) => {
         log(`ready while hidden, ${stop.current?.()}`)
+        onState('ready')
         const { position, target, fov } = event.detail.camera
         if (fov !== FOV) log(`fov ${fov}, not ${FOV}`)
         const away = position.map((value, i) => value - target[i])
@@ -86,13 +94,15 @@ export function Product3D() {
         if (Math.hypot(...target, ...off) > 1e-6)
           log(`camera ${JSON.stringify(event.detail.camera)}, not on FRONT from the origin`)
       }}
-      ontier={(event: CustomEvent<TierDetail>) =>
+      ontier={(event: CustomEvent<TierDetail>) => {
         log(`tier ${event.detail.tier}: ${event.detail.reason}`)
-      }
-      oninvalid={(event: CustomEvent<IssueDetail>) => log(`invalid: ${event.detail.message}`)}
-      onerror={(event: CustomEvent<IssueDetail>) =>
-        log(`error, ${stop.current?.()}: ${event.detail.message}`)
-      }
+        if (event.detail.tier === 'poster') onState('fallback')
+      }}
+      oninvalid={(event: CustomEvent<IssueDetail>) => log(`invalid: ${issue(event.detail)}`)}
+      onerror={(event: CustomEvent<IssueDetail>) => {
+        log(`error, ${stop.current?.()}: ${issue(event.detail)}`)
+        onState('fallback')
+      }}
     />
   )
 }

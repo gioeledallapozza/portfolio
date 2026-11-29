@@ -17,11 +17,17 @@ import {
 } from 'three/webgpu'
 import { engineView } from '../../../configure/product3d'
 import type { Phase } from '../../../loader/phases'
-import { assembly, createParticles, frameInput } from '../../materials/particles/particlesMaterial'
+import {
+  assembly,
+  createParticles,
+  frameInput,
+  reveal,
+} from '../../materials/particles/particlesMaterial'
+import { CHARGE, pin, REVEAL, reveal as revealStep, rowStarts } from './reveal'
 import { reducedMotion, travel } from './travel'
 
 // The ring as particles (F-10, F-11): points on Gioele's export, moved by a compute pass and drawn
-// over everything else, in the box and pose that travel.ts gives them.
+// over everything else, in the box and pose that travel.ts gives them, until reveal.ts shows the real one.
 
 // One mesh, in metres, with the origin and orientation of the engine's model and the initial levers.
 const MODEL_URL = '/models/ring-reveal-classic-round-2ct.glb'
@@ -41,6 +47,8 @@ const manager = new LoadingManager()
 // Moved every frame from outside React, so they live outside it; one RingPoints at a time.
 const camera = new PerspectiveCamera()
 const target = new Vector3()
+// The scroll of the last frame, for the reveal's margin.
+let lastScroll = 0
 // The last pointer, in viewport CSS pixels; `on` while a mouse is over the page or a finger is down.
 const pointer = { x: 0, y: 0, on: false }
 // The ring's particles, reporting their download and compile as one of the loader's phases (F-05).
@@ -70,7 +78,11 @@ export function RingPoints({ phase }: { phase: Phase }) {
     }
 
     const bounds = new Box3().setFromArray(positions).getBoundingSphere(new Sphere())
-    const { material, update } = createParticles(positions, bounds)
+    const { material, update } = createParticles(positions, bounds, {
+      starts: rowStarts,
+      charge: CHARGE,
+      spread: REVEAL.spread,
+    })
     const sprite = new Sprite(material)
     sprite.count = COUNT
     sprite.frustumCulled = false // its bounds are one quad at the origin, not the ring
@@ -150,9 +162,12 @@ export function RingPoints({ phase }: { phase: Phase }) {
       camera.fov = engine.camera.fov
     } else {
       // Turning the camera rather than the points keeps them and the cursor's ray in one space.
-      const view = travel(bounds, delta)
+      const view = travel(bounds, delta, pin())
       if (!view) return
       rect = view.box
+      // Once the real ring is all there the particles are skipped, as off screen.
+      reveal.value = revealStep(view.t, view.ready, delta)
+      if (reveal.value === 1) return
       target.copy(view.pose.target)
       camera.position.setFromSpherical(view.pose.orbit).add(target)
       camera.fov = view.pose.fov
@@ -180,11 +195,24 @@ export function RingPoints({ phase }: { phase: Phase }) {
     // The full frustum spans the box's height: that gives the size of a CSS pixel at the ring.
     frameInput.pixel.value =
       (2 * distance * Math.tan(MathUtils.degToRad(camera.fov) / 2)) / rect.height
+    camera.updateMatrixWorld()
+    // What the shader needs to find each point's row in the box: the camera as it draws, and NDC y
+    // (1 at the canvas's top) → 0 at the box's top, 1 at its bottom.
+    frameInput.viewProjection.value.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    )
+    frameInput.rows.value.set(
+      -size.height / (2 * rect.height),
+      (size.height / 2 - rect.top) / rect.height,
+    )
+    // The page is about a frame of scroll ahead of the canvas; half again as margin.
+    frameInput.lag.value = (1.5 * Math.abs(window.scrollY - lastScroll)) / rect.height
+    lastScroll = window.scrollY
     frameInput.cursor.value = pointer.on ? 1 : 0
     if (pointer.on) {
       // The pointer's spot on the canvas, unprojected through the same offset frustum: a ray of
       // the particles' camera, both inside the box and outside it.
-      camera.updateMatrixWorld()
       frameInput.rayOrigin.value.copy(camera.position)
       frameInput.rayDirection.value
         .set((pointer.x / size.width) * 2 - 1, 1 - (pointer.y / size.height) * 2, 0.5)
