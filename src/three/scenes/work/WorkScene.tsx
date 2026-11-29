@@ -213,7 +213,9 @@ export function WorkScene() {
       uniforms.enter.value = m.enter[copy]
     })
     // Each title glitches into its name during its card's entrance (F-35, A-10); the first copy of
-    // each project is the one the scroll reaches.
+    // each project is the one the scroll reaches. Before the entrance no title shows (enter.shown
+    // is 0), so nothing is redrawn: the engine's rotation shares this thread.
+    if (m.enter.every((value) => value === 0)) return
     projects.forEach((project, index) => {
       const progress = MathUtils.clamp((m.enter[index] - TITLE_FROM) / (1 - TITLE_FROM), 0, 1)
       const text =
