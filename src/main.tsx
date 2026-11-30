@@ -1,4 +1,6 @@
 // src/main.tsx
+// First: every module after it, and three in <product-3d>, may already yield.
+import './yield'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/chakra-petch/latin-600.css'

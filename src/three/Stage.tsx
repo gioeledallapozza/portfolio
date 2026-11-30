@@ -23,7 +23,8 @@ const InspectorPanel =
     : null
 
 const sceneCount = sections.filter((section) => section.Scene).length
-const compiled = new Set<string>()
+// Each scene's compiled share, 0…1.
+const compiled = new Map<string, number>()
 
 // The particles failed: the loader stops waiting for them.
 function dropParticles(error: unknown, phase: Phase) {
@@ -52,12 +53,14 @@ export function Stage({ textures, compile, particles }: StageProps) {
     DefaultLoadingManager.onProgress = (_url, loaded, total) => textures.report(loaded / total)
   }, [textures])
 
-  const onCompiled = useCallback(
-    (id: string) => {
-      compiled.add(id)
-      compile.report(compiled.size / sceneCount)
+  // The bar moves with the compile instead of waiting for its end: in Safari it takes seconds (F-05).
+  const onCompile = useCallback(
+    (id: string, share: number) => {
+      compiled.set(id, share)
+      const done = [...compiled.values()].reduce((sum, value) => sum + value, 0)
+      compile.report(done / sceneCount)
       // A scene without textures leaves the manager silent.
-      if (compiled.size === sceneCount) textures.report(1)
+      if (done === sceneCount) textures.report(1)
     },
     [compile, textures],
   )
@@ -105,7 +108,7 @@ export function Stage({ textures, compile, particles }: StageProps) {
         {sections.map(
           ({ id, Scene }) =>
             Scene && (
-              <SectionAnchor key={id} id={id} onCompiled={onCompiled}>
+              <SectionAnchor key={id} id={id} onCompile={onCompile}>
                 <Scene />
               </SectionAnchor>
             ),

@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, type Group, type Object3D } from 'three'
+import type { WebGPURenderer } from 'three/webgpu'
 
 // Ties a scene to its HTML section: it scrolls with it, is hidden while the section is off screen,
 // and is compiled under the loader, so its first sight does not stall (F-05).
@@ -20,12 +21,13 @@ export function restingViewport({ width, height }: { width: number; height: numb
 // Props of SectionAnchor.
 interface SectionAnchorProps {
   id: string
-  onCompiled: (id: string) => void
+  // The share of the scene compiled so far, 0…1.
+  onCompile: (id: string, share: number) => void
   children: ReactNode
 }
 
 // Group that follows the section with the given id.
-export function SectionAnchor({ id, onCompiled, children }: SectionAnchorProps) {
+export function SectionAnchor({ id, onCompile, children }: SectionAnchorProps) {
   const group = useRef<Group>(null)
 
   useFrame(({ size }) => {
@@ -45,7 +47,7 @@ export function SectionAnchor({ id, onCompiled, children }: SectionAnchorProps) 
       <Suspense fallback={null}>
         {children}
         {/* In the same boundary as the scene, so it mounts only once the scene's assets are in. */}
-        <Compile group={group} id={id} onCompiled={onCompiled} />
+        <Compile group={group} id={id} onCompile={onCompile} />
       </Suspense>
     </group>
   )
@@ -55,11 +57,11 @@ export function SectionAnchor({ id, onCompiled, children }: SectionAnchorProps) 
 function Compile({
   group,
   id,
-  onCompiled,
+  onCompile,
 }: {
   group: RefObject<Group | null>
   id: string
-  onCompiled: (id: string) => void
+  onCompile: (id: string, share: number) => void
 }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
@@ -75,10 +77,15 @@ function Compile({
       object.frustumCulled = false
       culled.push(object)
     })
-    const done = gl.compileAsync(group.current!, camera, scene)
+    const done = (gl as unknown as WebGPURenderer).compileAsync(
+      group.current!,
+      camera,
+      scene,
+      ({ loaded, total }) => onCompile(id, loaded / total),
+    )
     culled.forEach((object) => (object.frustumCulled = true))
-    void done.then(() => onCompiled(id))
-  }, [gl, camera, scene, group, id, onCompiled])
+    void done.then(() => onCompile(id, 1))
+  }, [gl, camera, scene, group, id, onCompile])
 
   return null
 }
