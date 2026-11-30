@@ -146,7 +146,7 @@ function facts() {
 }
 
 // The panel: facts on top, then the log; Copy puts all of it on the clipboard, to paste in a message.
-const panel = document.createElement('section')
+const panel = document.createElement('aside')
 panel.className = 'debug-panel'
 panel.innerHTML = `<div class="debug-bar"><b>?debug</b><button data-copy>Copy</button><button data-fold>Fold</button></div><pre></pre>`
 const pre = panel.querySelector('pre')!
