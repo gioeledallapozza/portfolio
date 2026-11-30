@@ -46,7 +46,8 @@ a {
 }
 
 /* Entrance (F-34): a .rise block comes up once, --at after its section is .entered (App.tsx), with
-   the same move as the Work cards. The clip ends past the edges, so focus rings stay whole. */
+   the same move as the Work cards. The clip ends past the edges, so focus rings stay whole. Inside
+   something inert it waits, and comes up again each time that ends (Configure's commands). */
 @media (prefers-reduced-motion: no-preference) {
   .rise {
     opacity: 0;
@@ -59,7 +60,7 @@ a {
     transition-delay: var(--at);
   }
 
-  .entered .rise {
+  .entered .rise:not([inert] .rise) {
     opacity: 1;
     transform: none;
     clip-path: inset(-1rem);

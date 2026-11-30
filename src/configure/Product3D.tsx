@@ -5,6 +5,7 @@ import {
   FOV,
   FRONT,
   INITIAL_LEVERS,
+  INITIAL_TEXTS,
   loadProduct3d,
   MODEL,
   type ConfiguratorState,
@@ -14,7 +15,7 @@ import {
 } from './product3d'
 
 // The configurator in Configure (F-12): the module loads with the page and the element is created
-// once the loader has gone, hidden, with the initial levers; the reveal (reveal.ts) shows it.
+// once the loader has gone, hidden, with the initial levers and texts; the reveal (reveal.ts) shows it.
 
 // From the start, not when Configure renders, and without the loader waiting (A-09).
 const defined = loadProduct3d()
@@ -83,6 +84,7 @@ export function Product3D({ onState }: { onState: (state: ConfiguratorState) => 
     <product-3d
       model={MODEL}
       levers={INITIAL_LEVERS}
+      texts={INITIAL_TEXTS}
       visible={false}
       onready={(event: CustomEvent<ReadyDetail>) => {
         log(`ready while hidden, ${stop.current?.()}`)

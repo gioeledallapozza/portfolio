@@ -68,8 +68,10 @@ export function reveal(t: number, ready: boolean, delta: number) {
   const box = stage.getBoundingClientRect()
   const onScreen = box.bottom > 0 && box.top < window.innerHeight
   setVisible('#configure', value > 0 && onScreen)
-  // No pointer until the ring is all there: its own canvas would take drags in an open band.
-  if (stage.inert !== value < 1) stage.inert = value < 1
+  // No pointer until the ring is all there: its own canvas would take drags in an open band. The
+  // commands follow it, so they never change a ring nobody sees; inert also hides them (CSS).
+  const controls = document.querySelector<HTMLElement>('.configure-controls')
+  for (const el of [stage, controls]) if (el && el.inert !== value < 1) el.inert = value < 1
 
   if (meter) meter.textContent += ` · reveal ${value.toFixed(2)}`
   if (value !== painted) {

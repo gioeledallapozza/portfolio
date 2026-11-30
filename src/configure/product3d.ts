@@ -26,6 +26,17 @@ export const INITIAL_LEVERS: Record<string, string> = {
   carat: '2',
 }
 
+// No engraving at first; the font is the engine's default, the first one.
+export const INITIAL_TEXTS: Record<string, string> = { engraving: '', 'engraving-font': 'Fraunces' }
+
+// As long as the engraving of the live Shopify ring.
+export const ENGRAVING_MAX = 15
+
+// One character the engine can engrave: its ALLOWED_CHARACTER (selection.ts), copied because the
+// element does not expose it. With any other character in the text it engraves nothing at all.
+export const ENGRAVING_CHARACTER =
+  /^[\u0020-\u007e\u00a0-\u00ac\u00ae\u00b0-\u00ff\u0152\u0153\u2013\u2014\u2018\u2019\u201a\u201c-\u201e\u2026\u20ac]$/
+
 type Vec3 = [number, number, number]
 
 // Metres and vertical fov in degrees; the target is always the origin.
@@ -103,6 +114,17 @@ const find = (root: string) => document.querySelector<Product3DElement>(`${root}
 export function setVisible(root: string, visible: boolean) {
   const el = find(root)
   if (el && el.visible !== visible) el.visible = visible
+}
+
+// The controls' one way in: whole maps of levers or texts, as the element takes them.
+export function configure(
+  root: string,
+  { levers, texts }: { levers?: Record<string, string>; texts?: Record<string, string> },
+) {
+  const el = find(root)
+  if (!el) return
+  if (levers) el.levers = levers
+  if (texts) el.texts = texts
 }
 
 // The element's camera and rect; null until `ready`, then always the camera of `ready` (see the
