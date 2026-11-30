@@ -53,9 +53,11 @@ export function Configure() {
           Want this for your products? Let&apos;s talk <span aria-hidden="true">→</span>
         </a>
       </div>
-      {/* Inert until the reveal shows the ring (reveal.ts): no pointer through an open band. */}
-      <div className="configure-stage" data-particles="configure" inert>
-        <Product3D onState={setState} />
+      <div className="configure-ring">
+        {/* Inert until the reveal shows the ring (reveal.ts): no pointer through an open band. */}
+        <div className="configure-stage" data-particles="configure" inert>
+          <Product3D onState={setState} />
+        </div>
       </div>
       {state === 'fallback' ? (
         <p className="configure-fallback">

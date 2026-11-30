@@ -2,6 +2,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { DefaultLoadingManager, WebGPURenderer } from 'three/webgpu'
+import { Fallible } from '../Fallible'
 import { timedOut } from '../loader/loader'
 import type { Phase } from '../loader/phases'
 import { sections } from '../sections'
@@ -22,6 +23,12 @@ const InspectorPanel =
 
 const sceneCount = sections.filter((section) => section.Scene).length
 const compiled = new Set<string>()
+
+// The particles failed: the loader stops waiting for them.
+function dropParticles(error: unknown, phase: Phase) {
+  console.error('[stage] particles dropped:', error)
+  phase.skip()
+}
 
 // The loader's phases this stage reports (F-05).
 interface StageProps {
@@ -100,10 +107,13 @@ export function Stage({ textures, compile, particles }: StageProps) {
               </SectionAnchor>
             ),
         )}
-        {/* Not a section's scene: it has its own camera and travels between Home and Configure. */}
-        <Suspense fallback={null}>
-          <RingPoints phase={particles} />
-        </Suspense>
+        {/* Not a section's scene: it has its own camera and travels between Home and Configure.
+            Without it Work keeps its carousel and the real ring shows without particles. */}
+        <Fallible onError={(error) => dropParticles(error, particles)}>
+          <Suspense fallback={null}>
+            <RingPoints phase={particles} />
+          </Suspense>
+        </Fallible>
         {InspectorPanel && (
           <Suspense fallback={null}>
             <InspectorPanel />

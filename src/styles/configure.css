@@ -1,18 +1,28 @@
 /* src/styles/configure.css */
-/* Configure (F-12): text, the configurator and its commands, side by side on wide screens and one
-   under the other on tall ones (refined in S-10h). The box stays square: see the 0.8 debt in
+/* Configure (F-12): text, the configurator and its commands. Wide screens: three columns. Tall
+   ones: the ring on top and sticky, text and commands scrolling under it; short wide ones (a phone
+   on its side): the sticky ring beside them. The box stays square everywhere: see the 0.8 debt in
    ARCHITECTURE. The typing comes from typed.css, the rise from base.css. */
 #configure {
   display: flex;
   flex-direction: column;
 }
 
-/* As tall as its tallest column, right under the nav: centred in the whole section it sat low on
-   tall screens. The columns stay centred on each other. */
+/* A flex column, not a grid: a sticky grid item stays inside its own cell, a flex item inside the
+   whole column. */
 .configure-body {
-  display: grid;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   gap: 2rem;
+}
+
+/* First on tall screens: the nav's link lands with the ring all in view, so it reveals. */
+.configure-ring {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 1;
+  order: -1;
+  padding-block: 0.5rem;
 }
 
 .configure-stage {
@@ -22,14 +32,24 @@
   /* Zoomed in, the real ring outgrows its box: it fades out in a round window instead of being cut
      on a box nobody sees. Clear of the ring at the start pose; lines and flash fade with it. */
   mask-image: radial-gradient(circle closest-side, black 84%, transparent);
-  width: min(100%, 60svh);
+  /* Under half the screen, with room each side: the real ring takes the finger, the page has to
+     stay scrollable around it. */
+  width: min(100% - 4rem, 40svh);
   aspect-ratio: 1;
-  justify-self: center;
+  margin-inline: auto;
 }
 
 @media (orientation: landscape) {
   .configure-body {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .configure-ring {
+    position: static;
+    order: 0;
+    padding-block: 0;
   }
 
   .configure-stage {
@@ -37,14 +57,46 @@
   }
 }
 
+/* A phone on its side: the ring sticky on the left, spanning both rows, text and commands on the
+   right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .configure-body {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .configure-ring {
+    position: sticky;
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+
+  .configure-stage {
+    width: min(100svh - var(--nav-height) - 2rem, 45vw);
+  }
+}
+
+/* Once the real ring shows, an opaque ground for what scrolls under it; not before, since the
+   particles are drawn under the page and must show through. */
+@media (orientation: portrait), (max-height: 500px) {
+  .configure-ring:has(.configure-stage:not([inert])) {
+    background: var(--color-bg);
+  }
+}
+
 /* The element does not start without an explicit size. The reveal (reveal.ts) writes the --reveal-*
-   variables every frame it moves. */
+   variables every frame it moves; with the ring open the clip is the mask's circle. */
 .configure-stage product-3d {
   display: block;
   width: 100%;
   height: 100%;
-  clip-path: var(--reveal-clip, none);
+  clip-path: var(--reveal-clip, circle());
   opacity: var(--reveal-opacity, 1);
+}
+
+/* Without particles the ring simply fades in and out with the screen (Product3D). */
+.configure-stage[data-reveal='direct'] product-3d {
+  transition: opacity 0.3s;
 }
 
 /* Over the element: the cut lines between open and covered rows, then the scanline flash. Here and

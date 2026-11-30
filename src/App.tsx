@@ -1,5 +1,6 @@
 // src/App.tsx
 import { lazy, Suspense, useEffect } from 'react'
+import { Fallible } from './Fallible'
 import { shown } from './loader/loader'
 import { addPhase } from './loader/phases'
 import { sections } from './sections'
@@ -25,6 +26,12 @@ const Stage = lazy(() =>
     return { default: m.Stage }
   }),
 )
+
+// Nothing more to wait for from the 3D: the loader leaves on what is left (F-05).
+function dropStage(error: unknown) {
+  console.error('[stage] 3D dropped:', error)
+  Object.values(stagePhases).forEach((phase) => phase.skip())
+}
 
 // Whole page, in the order of sections.ts.
 export function App() {
@@ -63,13 +70,16 @@ export function App() {
         ))}
       </main>
       {hasScenes && (
-        <Suspense fallback={null}>
-          <Stage
-            textures={stagePhases.textures}
-            compile={stagePhases.compile}
-            particles={stagePhases.particles}
-          />
-        </Suspense>
+        // A missing piece of the 3D (chunk, model, image) leaves the HTML page, with Work's grid.
+        <Fallible onError={dropStage}>
+          <Suspense fallback={null}>
+            <Stage
+              textures={stagePhases.textures}
+              compile={stagePhases.compile}
+              particles={stagePhases.particles}
+            />
+          </Suspense>
+        </Fallible>
       )}
     </>
   )

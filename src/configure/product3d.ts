@@ -107,6 +107,22 @@ export function loadProduct3d() {
 // (poster, error, or the module never loaded) keeps the particles instead of the 3D.
 export type ConfiguratorState = 'loading' | 'ready' | 'fallback'
 
+// Whether the particles are there to reveal the element: RingPoints says so while mounted. Without
+// them (canvas down, loader timed out, a piece missing) Product3D shows it by itself (S-10h).
+let withParticles = false
+const listeners = new Set<() => void>()
+export const particles = {
+  set(on: boolean) {
+    withParticles = on
+    listeners.forEach((listener) => listener())
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener)
+    return () => void listeners.delete(listener)
+  },
+  get: () => withParticles,
+}
+
 // The element inside `root`: #configure, or #configure-test for the test page.
 const find = (root: string) => document.querySelector<Product3DElement>(`${root} product-3d`)
 

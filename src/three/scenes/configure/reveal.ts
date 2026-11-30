@@ -68,10 +68,13 @@ export function reveal(t: number, ready: boolean, delta: number) {
   const box = stage.getBoundingClientRect()
   const onScreen = box.bottom > 0 && box.top < window.innerHeight
   setVisible('#configure', value > 0 && onScreen)
-  // No pointer until the ring is all there: its own canvas would take drags in an open band. The
-  // commands follow it, so they never change a ring nobody sees; inert also hides them (CSS).
+  // No pointer until the ring is all there: its own canvas would take drags in an open band.
+  if (stage.inert !== value < 1) stage.inert = value < 1
+  // The commands follow the intent, not the value: live as the reveal starts, so a quick Tab finds
+  // them, and inert as soon as it turns back, so they never change a ring nobody sees. Inert also
+  // hides them (CSS).
   const controls = document.querySelector<HTMLElement>('.configure-controls')
-  for (const el of [stage, controls]) if (el && el.inert !== value < 1) el.inert = value < 1
+  if (controls && controls.inert !== !wanted) controls.inert = !wanted
 
   if (meter) meter.textContent += ` · reveal ${value.toFixed(2)}`
   if (value !== painted) {
@@ -82,11 +85,12 @@ export function reveal(t: number, ready: boolean, delta: number) {
 }
 
 // The element's layer: clip-path to the open rows, a cut line on each edge between an open and a
-// covered row (it hides the seam with the particles), and the closing scanline flash.
+// covered row (it hides the seam with the particles), and the closing scanline flash. All open, the
+// clip is the mask's circle: what it fades out is no longer there for a finger (S-10h).
 function paint(style: CSSStyleDeclaration, value: number, still: boolean) {
   const x = bandTime(value)
   const open = rowStarts.map((start) => x > start)
-  let clip = 'none'
+  let clip = 'circle()'
   let cuts = 'none'
   if (still) {
     style.setProperty('--reveal-opacity', String(value))

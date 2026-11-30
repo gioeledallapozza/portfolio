@@ -15,7 +15,7 @@ import {
   type Mesh,
   type WebGPURenderer,
 } from 'three/webgpu'
-import { engineView } from '../../../configure/product3d'
+import { engineView, particles } from '../../../configure/product3d'
 import type { Phase } from '../../../loader/phases'
 import {
   assembly,
@@ -99,6 +99,12 @@ export function RingPoints({ phase }: { phase: Phase }) {
     },
     [sprite, update],
   )
+
+  // While mounted, the particles reveal the real ring; without them it shows by itself (Product3D).
+  useEffect(() => {
+    particles.set(true)
+    return () => particles.set(false)
+  }, [])
 
   // Shaders and the first compute pass under the loader, so the ring is there as it leaves (F-05).
   useEffect(() => {
