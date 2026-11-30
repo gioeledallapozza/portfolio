@@ -14,6 +14,7 @@ import { CAMERA, SectionAnchor } from './SectionAnchor'
 
 const query = new URLSearchParams(window.location.search)
 const forceWebGL = query.has('webgl')
+const debug = query.has('debug')
 
 // Development only: `?inspector` opens the three.js Inspector with the tuning of the scenes.
 const InspectorPanel =
@@ -85,6 +86,7 @@ export function Stage({ textures, compile, particles }: StageProps) {
           try {
             await renderer.init()
           } catch (error) {
+            console.error('[stage] renderer.init() failed:', error)
             // Nothing more to wait for: the loader leaves on the fonts alone (N-03).
             textures.skip()
             compile.skip()
@@ -92,9 +94,10 @@ export function Stage({ textures, compile, particles }: StageProps) {
             setOff(true)
             throw error
           }
-          if (import.meta.env.DEV) {
+          // Also with `?debug`, whose panel reads it from the console (N-12).
+          if (import.meta.env.DEV || debug) {
             const backend = 'isWebGLBackend' in renderer.backend ? 'webgl2' : 'webgpu'
-            console.info(`[stage] backend: ${backend}`)
+            console.info(`[stage] renderer.init() ok, backend: ${backend}`)
           }
           return renderer
         }}

@@ -13,10 +13,10 @@ const hasScenes = sections.some((section) => section.Scene)
 
 // What the loader waits for from the 3D (F-05); the weights are shares of its bar.
 const stagePhases = {
-  chunk: addPhase(4),
-  textures: addPhase(4),
-  compile: addPhase(2),
-  particles: addPhase(1),
+  chunk: addPhase('chunk', 4),
+  textures: addPhase('textures', 4),
+  compile: addPhase('compile', 2),
+  particles: addPhase('particles', 1),
 }
 if (!hasScenes) Object.values(stagePhases).forEach((phase) => phase.skip())
 

@@ -2,7 +2,7 @@
 // What the loader waits for (F-05): weighted phases, added by whatever loads something. Add a phase
 // before the loader's first frame (at module load), or the real share would have to go back.
 
-const phases: { weight: number; fraction: number }[] = []
+const phases: { name: string; weight: number; fraction: number }[] = []
 
 // One thing to load: report how much of it is done, or skip it when there is nothing to wait for.
 export interface Phase {
@@ -10,9 +10,9 @@ export interface Phase {
   skip: () => void
 }
 
-// Adds a phase worth `weight` against the others.
-export function addPhase(weight: number): Phase {
-  const phase = { weight, fraction: 0 }
+// Adds a phase worth `weight` against the others; the name is for the diagnostics panel (N-12).
+export function addPhase(name: string, weight: number): Phase {
+  const phase = { name, weight, fraction: 0 }
   phases.push(phase)
   return {
     report: (fraction) => {
@@ -30,3 +30,6 @@ export function loadedShare() {
   const done = phases.reduce((sum, { weight, fraction }) => sum + weight * fraction, 0)
   return total > 0 ? done / total : 1
 }
+
+// Each phase as it stands, for the diagnostics panel (N-12).
+export const listPhases = () => phases.map((phase) => ({ ...phase }))
