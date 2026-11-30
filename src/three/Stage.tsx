@@ -14,6 +14,7 @@ import { CAMERA, SectionAnchor } from './SectionAnchor'
 
 const query = new URLSearchParams(window.location.search)
 const forceWebGL = query.has('webgl')
+const debug = query.has('debug')
 
 // Development only: `?inspector` opens the three.js Inspector with the tuning of the scenes.
 const InspectorPanel =
@@ -22,7 +23,8 @@ const InspectorPanel =
     : null
 
 const sceneCount = sections.filter((section) => section.Scene).length
-const compiled = new Set<string>()
+// Each scene's compiled share, 0…1.
+const compiled = new Map<string, number>()
 
 // The particles failed: the loader stops waiting for them.
 function dropParticles(error: unknown, phase: Phase) {
@@ -51,12 +53,14 @@ export function Stage({ textures, compile, particles }: StageProps) {
     DefaultLoadingManager.onProgress = (_url, loaded, total) => textures.report(loaded / total)
   }, [textures])
 
-  const onCompiled = useCallback(
-    (id: string) => {
-      compiled.add(id)
-      compile.report(compiled.size / sceneCount)
+  // The bar moves with the compile instead of waiting for its end: in Safari it takes seconds (F-05).
+  const onCompile = useCallback(
+    (id: string, share: number) => {
+      compiled.set(id, share)
+      const done = [...compiled.values()].reduce((sum, value) => sum + value, 0)
+      compile.report(done / sceneCount)
       // A scene without textures leaves the manager silent.
-      if (compiled.size === sceneCount) textures.report(1)
+      if (done === sceneCount) textures.report(1)
     },
     [compile, textures],
   )
@@ -85,6 +89,7 @@ export function Stage({ textures, compile, particles }: StageProps) {
           try {
             await renderer.init()
           } catch (error) {
+            console.error('[stage] renderer.init() failed:', error)
             // Nothing more to wait for: the loader leaves on the fonts alone (N-03).
             textures.skip()
             compile.skip()
@@ -92,9 +97,10 @@ export function Stage({ textures, compile, particles }: StageProps) {
             setOff(true)
             throw error
           }
-          if (import.meta.env.DEV) {
+          // Also with `?debug`, whose panel reads it from the console (N-12).
+          if (import.meta.env.DEV || debug) {
             const backend = 'isWebGLBackend' in renderer.backend ? 'webgl2' : 'webgpu'
-            console.info(`[stage] backend: ${backend}`)
+            console.info(`[stage] renderer.init() ok, backend: ${backend}`)
           }
           return renderer
         }}
@@ -102,7 +108,7 @@ export function Stage({ textures, compile, particles }: StageProps) {
         {sections.map(
           ({ id, Scene }) =>
             Scene && (
-              <SectionAnchor key={id} id={id} onCompiled={onCompiled}>
+              <SectionAnchor key={id} id={id} onCompile={onCompile}>
                 <Scene />
               </SectionAnchor>
             ),

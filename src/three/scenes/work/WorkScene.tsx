@@ -75,6 +75,7 @@ export function WorkScene() {
   const size = useThree((state) => state.size)
   const viewport = restingViewport(size)
   const gl = useThree((state) => state.gl)
+  const dpr = useThree((state) => state.viewport.dpr)
 
   // Card size follows the screen; copies are a multiple of the projects, so the sequence never
   // breaks. Tall screens roll the prism around the horizontal axis, wide ones turn it around the
@@ -109,7 +110,7 @@ export function WorkScene() {
   )
 
   // One title texture per project, as sharp as the card is wide on this screen.
-  const pixels = titlePixels((width / viewport.width) * size.width)
+  const pixels = titlePixels((width / viewport.width) * size.width, dpr)
   const titles = useMemo(
     () => projects.map((project) => createTitleTexture(project.title, pixels)),
     [pixels],

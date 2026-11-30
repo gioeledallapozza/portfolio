@@ -79,6 +79,10 @@ export function Product3D({ onState }: { onState: (state: ConfiguratorState) => 
     const stage = el?.parentElement
     if (!direct || !el || !stage) return
     stage.dataset.reveal = 'direct'
+    // The particles may have mounted under the loader and painted the reveal closed before it
+    // timed out: back to the CSS defaults, the whole circle with no lines or flash.
+    for (const name of ['--reveal-clip', '--reveal-cuts', '--reveal-flash'])
+      stage.style.removeProperty(name)
     stage.style.setProperty('--reveal-opacity', '0')
     for (const box of [stage, document.querySelector<HTMLElement>('.configure-controls')])
       if (box) box.inert = false

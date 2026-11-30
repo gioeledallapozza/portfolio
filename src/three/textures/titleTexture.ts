@@ -25,10 +25,11 @@ export const titleFontReady = document.fonts.load(font(64))
 // Every live title texture and its text, for redrawTitles().
 const live = new Map<CanvasTexture, string>()
 
-// Width in pixels for a card `cssWidth` CSS pixels wide: sharp at the device's pixel ratio,
-// in steps of 128 so small resizes reuse the same textures.
-export function titlePixels(cssWidth: number) {
-  const pixels = Math.ceil((cssWidth * window.devicePixelRatio) / 128) * 128
+// Width in pixels for a card `cssWidth` CSS pixels wide on a canvas drawn at `dpr`: sharp at the
+// canvas's pixel ratio, not the device's (3 on an iPhone, where the canvas stops at 2), in steps of
+// 128 so small resizes reuse the same textures.
+export function titlePixels(cssWidth: number, dpr: number) {
+  const pixels = Math.ceil((cssWidth * dpr) / 128) * 128
   return Math.min(MAX_WIDTH, Math.max(256, pixels))
 }
 
