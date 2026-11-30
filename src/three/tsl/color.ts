@@ -1,8 +1,12 @@
 // src/three/tsl/color.ts
 import { int, luminance, max, mix, vec2, vec3 } from 'three/tsl'
-import type { Node, TextureNode } from 'three/webgpu'
+import { Color, type Node, type TextureNode } from 'three/webgpu'
 
-// Colour blocks in pure TSL: desaturation and chromatic aberration.
+// Colour blocks in pure TSL: desaturation and chromatic aberration; and the colours of tokens.css.
+
+// A colour of tokens.css, the only source of colours, canvas included (N-10).
+export const token = (name: string) =>
+  new Color(getComputedStyle(document.documentElement).getPropertyValue(name).trim())
 
 // The colour moved toward its own grey by `amount` (0 = untouched, 1 = grey).
 export function desaturate(color: Node<'vec3'>, amount: Node<'float'>) {

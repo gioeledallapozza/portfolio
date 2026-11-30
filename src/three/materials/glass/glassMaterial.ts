@@ -20,8 +20,8 @@ import {
   vec2,
   vec3,
 } from 'three/tsl'
-import { Color, MeshBasicNodeMaterial, Vector2, type Node, type Texture } from 'three/webgpu'
-import { chromaticSample, desaturate, softSample } from '../../tsl/color'
+import { MeshBasicNodeMaterial, Vector2, type Node, type Texture } from 'three/webgpu'
+import { chromaticSample, desaturate, softSample, token } from '../../tsl/color'
 import { blockNoise, grain } from '../../tsl/noise'
 import { chamferBox, fill, line, roundedBox } from '../../tsl/sdf'
 import { glassEnter } from './glassEnter'
@@ -32,9 +32,6 @@ import { glassOpen, openTuning } from './glassOpen'
 // three/tsl; changing a uniform never recompiles.
 
 const ASPECT = 16 / 9 // card width over height; every image is 16:9
-
-const token = (name: string) =>
-  new Color(getComputedStyle(document.documentElement).getPropertyValue(name).trim())
 
 // Shared by every card, grouped like the Inspector's folders. Lengths are in card heights.
 export const glassTuning = {

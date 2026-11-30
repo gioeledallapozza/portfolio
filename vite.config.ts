@@ -8,7 +8,14 @@ export default defineConfig({
   plugins: [react(), basicSsl()],
   // The 3D lives in a lazy chunk: pre-bundle it at start, or the dev optimizer re-runs on first load.
   optimizeDeps: {
-    include: ['@react-three/fiber', 'three', 'three/webgpu', 'three/tsl'],
+    include: [
+      '@react-three/fiber',
+      'three',
+      'three/webgpu',
+      'three/tsl',
+      'three/addons/loaders/GLTFLoader.js',
+      'three/addons/math/MeshSurfaceSampler.js',
+    ],
   },
   // three/webgpu alone is ~1.6 MB and loads lazily, after the HTML: the default 500 kB warning is noise.
   build: { chunkSizeWarningLimit: 1700 },

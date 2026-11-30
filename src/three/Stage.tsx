@@ -2,9 +2,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { DefaultLoadingManager, WebGPURenderer } from 'three/webgpu'
+import { Fallible } from '../Fallible'
 import { timedOut } from '../loader/loader'
 import type { Phase } from '../loader/phases'
 import { sections } from '../sections'
+import { RingPoints } from './scenes/configure/RingPoints'
 import { CAMERA, SectionAnchor } from './SectionAnchor'
 
 // The single canvas behind the page (A-01). three falls back to WebGL2 by itself when WebGPU
@@ -22,14 +24,21 @@ const InspectorPanel =
 const sceneCount = sections.filter((section) => section.Scene).length
 const compiled = new Set<string>()
 
+// The particles failed: the loader stops waiting for them.
+function dropParticles(error: unknown, phase: Phase) {
+  console.error('[stage] particles dropped:', error)
+  phase.skip()
+}
+
 // The loader's phases this stage reports (F-05).
 interface StageProps {
   textures: Phase
   compile: Phase
+  particles: Phase
 }
 
-// Fixed canvas that mounts the scene of every section that has one.
-export function Stage({ textures, compile }: StageProps) {
+// Fixed canvas that mounts the scene of every section that has one, and the ring's particles.
+export function Stage({ textures, compile, particles }: StageProps) {
   const [off, setOff] = useState(false)
 
   // Past the loader's time limit the grid stays for the whole visit: no swap under the user's eyes (F-23).
@@ -79,6 +88,7 @@ export function Stage({ textures, compile }: StageProps) {
             // Nothing more to wait for: the loader leaves on the fonts alone (N-03).
             textures.skip()
             compile.skip()
+            particles.skip()
             setOff(true)
             throw error
           }
@@ -97,6 +107,13 @@ export function Stage({ textures, compile }: StageProps) {
               </SectionAnchor>
             ),
         )}
+        {/* Not a section's scene: it has its own camera and travels between Home and Configure.
+            Without it Work keeps its carousel and the real ring shows without particles. */}
+        <Fallible onError={(error) => dropParticles(error, particles)}>
+          <Suspense fallback={null}>
+            <RingPoints phase={particles} />
+          </Suspense>
+        </Fallible>
         {InspectorPanel && (
           <Suspense fallback={null}>
             <InspectorPanel />

@@ -8,4 +8,14 @@
   --font-display: 'Chakra Petch', sans-serif;
   --font-body: 'Geist Mono', monospace;
   color-scheme: dark;
+
+  /* Product colours, apart from the palette: Configure's swatches (F-12). The base colours of the
+     ring's finishes in the engine's look.json (ring_solitaire), so a swatch looks like the ring. */
+  --swatch-gold-yellow: #f0d08a;
+  --swatch-gold-rose: #f0bfa6;
+  --swatch-gold-white: #e4e2dc;
+  --swatch-diamond: #ffffff;
+  --swatch-ruby: #df717c;
+  --swatch-sapphire: #717cdf;
+  --swatch-emerald: #71df82;
 }
