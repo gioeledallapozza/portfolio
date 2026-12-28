@@ -60,7 +60,10 @@ export const projects: Project[] = [
     stack: ['three.js', 'R3F', 'WebGPU', 'TSL'],
     image: '/projects/winter-window.webp',
     alt: 'Snow falling outside a frosted windowpane with condensation droplets and trails, looking into a warm room with a lit fireplace, a framed painting and a chessboard.',
-    links: [{ label: 'Live demo', url: 'https://winter-window.dallapozza.dev/' }],
+    links: [
+      { label: 'Live demo', url: 'https://winter-window.dallapozza.dev/' },
+      { label: 'GitHub', url: 'https://github.com/gioeledallapozza/winter-window' },
+    ],
   },
   {
     id: 'fft-ocean',
